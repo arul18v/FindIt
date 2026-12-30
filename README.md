@@ -47,6 +47,13 @@ npm run dev
 
 The API health endpoint is `GET /api/health`.
 
+## Authentication API
+- `POST /api/auth/register` — create an account with name, email, and password.
+- `POST /api/auth/login` — authenticate and receive a short-lived JWT.
+- `GET /api/auth/me` — return the current account; requires `Authorization: Bearer <token>`.
+
+Passwords are hashed with bcrypt before storage. The browser session token is kept in session storage and is cleared when the user logs out or the browser session ends. Configure a strong, private `JWT_SECRET` and a valid `MONGODB_URI` before testing authentication.
+
 ## Environment variables
 See `server/.env.example` and `client/.env.example`. Never commit real credentials or API keys.
 
