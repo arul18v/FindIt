@@ -1,7 +1,11 @@
 import axios from "axios";
 
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const apiBaseUrl = (configuredApiUrl || "https://findit-api-dc00.onrender.com/api").replace(/\/+$/, "");
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: apiBaseUrl,
+  timeout: 30000,
   headers: { "Content-Type": "application/json" }
 });
 
