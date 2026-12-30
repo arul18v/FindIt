@@ -1,34 +1,62 @@
 # FindIt
 
-A full-stack Lost & Found platform that helps people report, discover, and safely claim misplaced items.
+**FindIt** is a full-stack lost-and-found platform designed to help people report misplaced belongings, discover possible matches, and manage ownership claims.
 
-## Project status
-**Phase 1: Foundation** — repository scaffold, React client, Express API, and MongoDB model baseline.
+## Features
 
-## Planned features
-- Account registration and login
-- Create and browse lost/found reports
-- Search and filter by category, type, date, and location
-- Image uploads through Cloudinary
-- Potential-match suggestions
-- Ownership claims with review workflow
-- Notifications and item-return status
-- Admin moderation and basic analytics
+- Email/password registration and login with bcrypt password hashing and JWT authentication.
+- Protected user dashboard and report ownership checks.
+- Create, browse, search, filter, edit, and delete lost/found reports.
+- Optional image upload to Cloudinary (JPG, PNG, WebP; 5 MB maximum).
+- Potential-match suggestions using category, keyword overlap, and incident-date proximity.
+- Ownership claim requests with private proof details and owner review.
+- In-app notifications for claims and messages.
+- Private item-related messaging for claim participants.
+- Admin-only analytics and report moderation endpoints.
+- GitHub Actions CI for frontend build and backend syntax checks.
 
-## Technology
-- Frontend: React, Vite, Tailwind CSS
-- Backend: Node.js, Express
-- Database: MongoDB Atlas with Mongoose
-- Authentication: JWT and bcrypt
-- Image storage: Cloudinary
-- API testing: Postman
-- Deployment target: Vercel (client) and Render (server)
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React, Vite, Tailwind CSS, React Router |
+| Backend | Node.js, Express |
+| Database | MongoDB Atlas, Mongoose |
+| Authentication | JWT, bcryptjs |
+| Image storage | Cloudinary |
+| Deployment | Vercel (frontend), Render (backend) |
+| CI | GitHub Actions |
+
+## Project structure
+
+```text
+FindIt/
+├── client/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   └── services/
+│   └── vercel.json
+├── server/
+│   └── src/
+│       ├── config/
+│       ├── controllers/
+│       ├── middleware/
+│       ├── models/
+│       ├── routes/
+│       └── services/
+├── docs/
+├── .github/workflows/ci.yml
+└── render.yaml
+```
 
 ## Run locally
-### Requirements
-Node.js 20+ and an accessible MongoDB database.
 
-### Backend
+Requirements: Node.js 20+ and a MongoDB database.
+
+### 1. Backend
+
 ```bash
 cd server
 npm install
@@ -36,8 +64,12 @@ cp .env.example .env
 npm run dev
 ```
 
-### Frontend
-In another terminal:
+Fill in `MONGODB_URI` and a strong `JWT_SECRET`. Cloudinary variables are needed only for image uploads.
+
+### 2. Frontend
+
+Open another terminal:
+
 ```bash
 cd client
 npm install
@@ -45,20 +77,56 @@ cp .env.example .env
 npm run dev
 ```
 
-The API health endpoint is `GET /api/health`.
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`).
 
-## Authentication API
-- `POST /api/auth/register` — create an account with name, email, and password.
-- `POST /api/auth/login` — authenticate and receive a short-lived JWT.
-- `GET /api/auth/me` — return the current account; requires `Authorization: Bearer <token>`.
+## API overview
 
-Passwords are hashed with bcrypt before storage. The browser session token is kept in session storage and is cleared when the user logs out or the browser session ends. Configure a strong, private `JWT_SECRET` and a valid `MONGODB_URI` before testing authentication.
+All routes are prefixed with `/api`.
 
-## Environment variables
-See `server/.env.example` and `client/.env.example`. Never commit real credentials or API keys.
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Create account |
+| POST | `/auth/login` | Public | Login |
+| GET | `/auth/me` | User | Current account |
+| GET | `/items` | Public | Search and browse reports |
+| GET | `/items/:id` | Public | Report details |
+| POST | `/items` | User | Create report |
+| GET | `/items/mine` | User | My reports |
+| PATCH/DELETE | `/items/:id` | Owner/admin | Update or delete report |
+| POST | `/uploads/image` | User | Upload image |
+| GET | `/matches/:id` | Public | Potential matches |
+| POST | `/claims/:itemId` | User | Submit claim |
+| GET | `/claims/mine` | User | My claims |
+| GET | `/claims/received` | User | Claims on my reports |
+| PATCH | `/claims/:id/review` | Report owner/admin | Approve or reject claim |
+| GET | `/notifications` | User | List notifications |
+| PATCH | `/notifications/:id/read` | User | Mark notification read |
+| GET | `/messages/:itemId` | Claim participant | Read item conversation |
+| POST | `/messages` | Claim participant | Send message |
+| GET | `/admin/analytics` | Admin | Platform metrics |
+| PATCH | `/admin/items/:id/status` | Admin | Moderate report |
+| GET | `/health` | Public | API/database status |
 
-## Privacy and safety
-FindIt should not expose a reporter's private phone number or exact home address publicly. Claims must be reviewed using non-public proof details before an item is marked returned.
+Protected endpoints require `Authorization: Bearer <token>`.
+
+## Deployment
+
+See [docs/deployment.md](docs/deployment.md) for MongoDB Atlas, Cloudinary, Render, and Vercel setup. A Render blueprint is provided in `render.yaml`; Vercel SPA routing is configured in `client/vercel.json`.
+
+## Security notes
+
+- Passwords are stored as bcrypt hashes, never plaintext.
+- JWT and provider secrets must remain in server environment variables.
+- Claim proof is excluded from ordinary claim responses and is only returned to the report owner/admin review flow.
+- Report owners can edit/delete their own reports; admin routes check the user role.
+- Public reports should use general locations, not private home addresses.
+- Potential-match scores are suggestions, not proof of ownership.
+- The first admin role must be assigned through a trusted database administration session. There is deliberately no public admin-registration endpoint.
+
+## Current status and verification
+
+The application code and deployment configuration are committed. GitHub Actions is configured to build the frontend and check backend JavaScript syntax. A successful CI run and live end-to-end verification still need to be observed after dependencies install. MongoDB Atlas, Cloudinary, Render, and Vercel credentials/configuration must be supplied in their respective dashboards before the public application can be deployed.
 
 ## License
+
 MIT
