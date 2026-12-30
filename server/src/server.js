@@ -18,28 +18,42 @@ const port = process.env.PORT || 5000;
 
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
   .split(",")
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/$/, ""))
   .filter(Boolean);
 
 app.use(cors({
   origin(origin, callback) {
-    const isVercelDeployment = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin || "");
-    if (!origin || allowedOrigins.includes(origin) || isVercelDeployment) {
+    let isVercelDeployment = false;
+    try {
+      isVercelDeployment = new URL(origin).hostname.endsWith(".vercel.app");
+    } catch {
+      // Requests without an Origin header are handled below.
+    }
+
+    if (!origin || allowedOrigins.includes(origin.replace(/\/$/, "")) || isVercelDeployment) {
       return callback(null, true);
     }
     return callback(new Error("Origin not allowed by CORS"));
-  }
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
 }));
 app.use(express.json({ limit: "1mb" }));
 
-app.get("/api/health", (_req, res) => {
+function healthResponse(_req, res) {
   res.status(200).json({
     success: true,
     api: "running",
     database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
     timestamp: new Date().toISOString()
   });
+}
+
+app.get("/", (_req, res) => {
+  res.status(200).json({ name: "FindIt API", status: "running", health: "/api/health" });
 });
+app.get("/health", healthResponse);
+app.get("/api/health", healthResponse);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/items", itemRoutes);
@@ -61,12 +75,18 @@ app.use((error, _req, res, _next) => {
 
 async function start() {
   if (process.env.MONGODB_URI) {
-    try { await connectDatabase(); }
-    catch (error) { console.error("MongoDB connection failed:", error.message); }
+    try {
+      await connectDatabase();
+    } catch (error) {
+      console.error("MongoDB connection failed:", error.message);
+    }
   } else {
     console.warn("MONGODB_URI is missing. API started without database access.");
   }
-  app.listen(port, () => console.log(`FindIt API listening on port ${port}`));
+
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`FindIt API listening on port ${port}`);
+  });
 }
 
 start();
