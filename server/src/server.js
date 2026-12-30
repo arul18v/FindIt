@@ -4,6 +4,12 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import { connectDatabase } from "./config/database.js";
 import authRoutes from "./routes/authRoutes.js";
+import itemRoutes from "./routes/itemRoutes.js";
+import claimRoutes from "./routes/claimRoutes.js";
+import communicationRoutes from "./routes/communicationRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
+import uploadRoutes from "./routes/uploadRoutes.js";
+import matchingRoutes from "./routes/matchingRoutes.js";
 
 dotenv.config();
 
@@ -23,6 +29,12 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/items", itemRoutes);
+app.use("/api/claims", claimRoutes);
+app.use("/api", communicationRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/uploads", uploadRoutes);
+app.use("/api/matches", matchingRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: `Route not found: ${req.method} ${req.originalUrl}` });
@@ -30,20 +42,17 @@ app.use((req, res) => {
 
 app.use((error, _req, res, _next) => {
   console.error(error);
-  res.status(500).json({ success: false, message: "Something went wrong on the server." });
+  const status = error.name === "ValidationError" ? 400 : error.code === 11000 ? 409 : 500;
+  res.status(status).json({ success: false, message: status === 500 ? "Something went wrong on the server." : error.message });
 });
 
 async function start() {
   if (process.env.MONGODB_URI) {
-    try {
-      await connectDatabase();
-    } catch (error) {
-      console.error("MongoDB connection failed:", error.message);
-    }
+    try { await connectDatabase(); }
+    catch (error) { console.error("MongoDB connection failed:", error.message); }
   } else {
     console.warn("MONGODB_URI is missing. API started without database access.");
   }
-
   app.listen(port, () => console.log(`FindIt API listening on port ${port}`));
 }
 
